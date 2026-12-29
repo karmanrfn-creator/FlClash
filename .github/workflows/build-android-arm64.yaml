@@ -57,8 +57,8 @@ jobs:
           flutter --version
           flutter pub get
 
-      - name: Analyze modified file
-        run: flutter analyze lib/views/proxies/card.dart
+      - name: Analyze modified files
+        run: flutter analyze lib/views/proxies/card.dart lib/common/country_group_config.dart lib/common/recipe.dart lib/views/config/country_groups.dart lib/views/tools.dart
 
       - name: Fetch CA certificates
         run: |

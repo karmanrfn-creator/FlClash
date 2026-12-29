@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:collection/collection.dart';
+import 'package:fl_clash/common/country_group_config.dart';
 import 'package:fl_clash/common/mitm_module_file.dart';
 import 'package:fl_clash/common/mitm_network.dart';
 import 'package:fl_clash/common/path.dart';
@@ -142,13 +143,22 @@ Future<Recipe> sourceRecipeOf({
   final script = scriptId == null
       ? null
       : await appPath.getScriptPath('$scriptId');
+  final userScriptText = script == null ? '' : await readTextFileTask(script);
+  final countrySettings = await CountryGroupSettings.load();
+  String? effectiveScript;
+  if (countrySettings.enabled) {
+    effectiveScript = await writeBuiltinCountryGroupScript(
+      settings: countrySettings,
+      userScriptContent: userScriptText.isEmpty ? null : userScriptText,
+    );
+  } else {
+    effectiveScript = script == null || userScriptText == '' ? null : script;
+  }
   return Recipe(
     source: await appPath.getProfilePath('$profileId'),
     inbounds: type != ProfileType.url || trustInbounds,
     system: type != ProfileType.url,
-    script: script == null || await readTextFileTask(script) == ''
-        ? null
-        : script,
+    script: effectiveScript,
     providers: await appPath.getProfileProvidersPath(profileId),
   );
 }

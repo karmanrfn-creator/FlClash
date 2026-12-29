@@ -13,6 +13,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'config/country_groups.dart';
 import 'config/dns.dart';
 import 'config/mitm.dart';
 import 'config/network.dart';
@@ -67,6 +68,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return generateSection(
       title: context.appLocalizations.coreGroup,
       items: [
+        const _CountryGroupsItem(),
         const _NetworkItem(),
         const _DnsItem(),
         if (system.isAndroid) const _AccessItem(),
@@ -116,6 +118,20 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           bottom: 20,
         ),
       ),
+    );
+  }
+}
+
+class _CountryGroupsItem extends StatelessWidget {
+  const _CountryGroupsItem();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListItem.open(
+      leading: const GlyphIcon(AppGlyphs.language),
+      title: const Text('国家分组与排序'),
+      subtitle: const Text('所有订阅自动按国家分组，按序列从大到小排序'),
+      widget: const CountryGroupsView(),
     );
   }
 }
