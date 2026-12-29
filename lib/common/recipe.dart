@@ -143,16 +143,23 @@ Future<Recipe> sourceRecipeOf({
   final script = scriptId == null
       ? null
       : await appPath.getScriptPath('$scriptId');
-  final userScriptText = script == null ? '' : await readTextFileTask(script);
+  final userScriptText = script == null
+      ? null
+      : await readTextFileTask(script);
   final countrySettings = await CountryGroupSettings.load();
   String? effectiveScript;
   if (countrySettings.enabled) {
     effectiveScript = await writeBuiltinCountryGroupScript(
       settings: countrySettings,
-      userScriptContent: userScriptText.isEmpty ? null : userScriptText,
+      userScriptContent: (userScriptText == null || userScriptText.isEmpty)
+          ? null
+          : userScriptText,
     );
   } else {
-    effectiveScript = script == null || userScriptText == '' ? null : script;
+    effectiveScript =
+        script == null || userScriptText == null || userScriptText.isEmpty
+        ? null
+        : script;
   }
   return Recipe(
     source: await appPath.getProfilePath('$profileId'),
