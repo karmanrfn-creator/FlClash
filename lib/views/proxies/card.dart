@@ -9,6 +9,57 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+void _autoSelectParentGroups(
+  WidgetRef ref, {
+  required String childGroupName,
+}) {
+  final groups = ref.read(groupsProvider);
+  final proxiesAction = ref.read(proxiesActionProvider.notifier);
+  final globalName = GroupName.GLOBAL.name;
+
+  final path = <String>[childGroupName];
+  final visited = <String>{childGroupName};
+  var currentTarget = childGroupName;
+
+  while (true) {
+    Group? parent;
+    for (final group in groups) {
+      if (group.type != GroupType.Selector) continue;
+      if (group.name == globalName || visited.contains(group.name)) continue;
+      if (group.all.any((proxy) => proxy.name == currentTarget)) {
+        parent = group;
+        break;
+      }
+    }
+    if (parent == null) {
+      break;
+    }
+    visited.add(parent.name);
+    path.add(parent.name);
+    if (ref.read(proxyNameProvider(parent.name)) != currentTarget) {
+      proxiesAction.changeProxyDebounce(parent.name, currentTarget);
+    }
+    currentTarget = parent.name;
+  }
+
+  for (final group in groups) {
+    if (group.name != globalName || group.type != GroupType.Selector) {
+      continue;
+    }
+    final currentGlobal = ref.read(proxyNameProvider(globalName));
+    if (visited.contains(currentGlobal)) {
+      break;
+    }
+    for (final candidate in path.reversed) {
+      if (group.all.any((proxy) => proxy.name == candidate)) {
+        proxiesAction.changeProxyDebounce(globalName, candidate);
+        break;
+      }
+    }
+    break;
+  }
+}
+
 void selectGroupProxy(
   WidgetRef ref, {
   required String groupName,
@@ -25,6 +76,9 @@ void selectGroupProxy(
     ref
         .read(proxiesActionProvider.notifier)
         .changeProxyDebounce(groupName, nextProxyName);
+    if (nextProxyName.isNotEmpty && groupName != GroupName.GLOBAL.name) {
+      _autoSelectParentGroups(ref, childGroupName: groupName);
+    }
     return;
   }
   dialogs.showBanner(
